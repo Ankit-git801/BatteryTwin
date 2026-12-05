@@ -149,8 +149,8 @@ fun TwinScreen(vm: TwinViewModel, onPlan: () -> Unit, onMission: () -> Unit, onP
                     Text("in ${fmtDuration(dep)} · 80% range ${lo?.let { fmtDuration(it) } ?: "?"} – ${hi?.let { fmtDuration(it) } ?: "> 24h"}",
                         style = MaterialTheme.typography.bodySmall, color = Tw.muted)
                 } else {
-                    Text("Lasts more than 24 hours", style = MaterialTheme.typography.titleLarge)
-                    Text("Median level tomorrow at this time: ${f.p50.last().roundToInt()}%", style = MaterialTheme.typography.bodySmall, color = Tw.muted)
+                    Text("Still running this time tomorrow", style = MaterialTheme.typography.titleLarge)
+                    Text("Expected level then: ${f.p50.last().roundToInt()}% (range ${f.p10.last().roundToInt()}–${f.p90.last().roundToInt()}%)", style = MaterialTheme.typography.bodySmall, color = Tw.muted)
                 }
                 Spacer(Modifier.height(10.dp))
                 val markers = mutableListOf<Marker>()

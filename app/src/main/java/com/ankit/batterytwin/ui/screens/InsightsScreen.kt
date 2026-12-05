@@ -86,7 +86,7 @@ fun InsightsScreen(vm: TwinViewModel) {
 
         TwCard {
             SectionTitle("Battery used by app (14 days)")
-            if (i.topApps.isEmpty()) Text("Grant Usage access in Settings so the twin can attribute drain to apps.", color = Tw.muted)
+            if (i.topApps.isEmpty()) Text(if (vm.reader.hasUsageAccess()) "No unplugged app usage recorded yet. Use your phone off the charger for a while." else "Grant Usage access in Settings so the twin can attribute drain to apps.", color = Tw.muted)
             val max = i.topApps.maxOfOrNull { it.second } ?: 1.0
             i.topApps.forEach { (name, pctUsed, min) ->
                 BarRow(name, "%.1f%%".format(pctUsed), (pctUsed / max).toFloat(), Tw.violet, sub = "${fmtDuration(min)} on screen")

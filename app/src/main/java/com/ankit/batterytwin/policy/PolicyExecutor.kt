@@ -57,9 +57,10 @@ class PolicyExecutor(private val context: Context, private val store: SettingsSt
                         saveOnce("brightness_mode", Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, 0))
                         val cur = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
                         saveOnce("brightness", cur)
-                        val max = when { cur <= 255 -> 255; cur <= 1023 -> 1023; cur <= 2047 -> 2047; else -> 4095 }
+                        // OEM brightness scales differ (255, 1023, 2047, Realme uses ~20k), so dim relative to now.
                         Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-                        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, minOf(cur, (max * 0.3).toInt()))
+                        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, (cur * 0.45).toInt().coerceAtLeast(1))
+                        android.util.Log.i("BatteryTwin", "dim: $cur -> ${(cur * 0.45).toInt()}")
                     }
                     PolicyAction.SHORT_TIMEOUT -> {
                         saveOnce("timeout", Settings.System.getInt(cr, Settings.System.SCREEN_OFF_TIMEOUT, 30000))

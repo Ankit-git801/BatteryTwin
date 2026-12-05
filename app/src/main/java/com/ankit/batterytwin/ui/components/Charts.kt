@@ -148,6 +148,6 @@ fun minutesShort(m: Float): String {
         mm == 0 -> "now"
         mm < 60 -> "${mm}m"
         mm % 60 == 0 -> "${mm / 60}h"
-        else -> "${mm / 60}h${mm % 60}"
+        else -> "${mm / 60}h%02d".format(mm % 60)
     }
 }

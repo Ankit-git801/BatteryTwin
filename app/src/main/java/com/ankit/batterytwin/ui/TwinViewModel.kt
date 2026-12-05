@@ -51,7 +51,7 @@ data class Template(val name: String, val segments: List<Segment>)
 
 object Templates {
     val all = listOf(
-        Template("Nav + camera + video · 90 min", listOf(Segment(Activity.NAVIGATION, 90, with = listOf(Activity.VIDEO_RECORDING)))),
+        Template("Nav + camera + video · 90 min", listOf(Segment(Activity.NAVIGATION, 90, with = listOf(Activity.CAMERA, Activity.VIDEO_RECORDING)))),
         Template("Road trip day", listOf(
             Segment(Activity.NAVIGATION, 120), Segment(Activity.CAMERA, 30), Segment(Activity.MUSIC, 90),
             Segment(Activity.NAVIGATION, 90), Segment(Activity.VIDEO_RECORDING, 20))),
@@ -153,7 +153,7 @@ class TwinViewModel(app: Application) : AndroidViewModel(app) {
             _model.value = m
             val cond = Conditions(d.brightness.toDouble(), d.network, d.tempC.toDouble())
             val segs = d.segments.map { it.copy(conditions = cond) }
-            val charger = if (d.autoCharger) m.charge.medianMinutes else (d.chargerHours * 60).toInt()
+            val charger = m.charge.medianMinutes?.takeIf { d.autoCharger } ?: (d.chargerHours * 60).toInt()
             val input = PlanInput(m.battery, segs, d.startDelayMin, charger, d.reservePct.toDouble())
             val plan = withContext(Dispatchers.Default) { Optimizer.plan(input, m.calibration, d.targetProb.toDouble()) }
             _outcome.value = PlanOutcome(input, plan, plan.actions.toSet(), plan.twin)

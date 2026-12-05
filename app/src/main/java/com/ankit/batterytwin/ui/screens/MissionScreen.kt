@@ -86,7 +86,7 @@ fun MissionScreen(vm: TwinViewModel, onBack: () -> Unit, onReplan: () -> Unit) {
                 Row {
                     Stat("Now", levelNow?.let { "${it.roundToInt()}%" } ?: "—", Modifier.weight(1f))
                     Stat("Twin said", predNow?.let { "${it.roundToInt()}%" } ?: "—", Modifier.weight(1f), color = Tw.green)
-                    Stat("Drift", drift?.let { "%+.1f".format(it) } ?: "—", Modifier.weight(1f),
+                    Stat("Drift", drift?.let { "%+.1f".format(if (kotlin.math.abs(it) < 0.05f) 0f else it) } ?: "—", Modifier.weight(1f),
                         color = when { drift == null -> Tw.text; drift < -4 -> Tw.red; drift < -1.5 -> Tw.amber; else -> Tw.green })
                     Stat("Left", fmtDuration(left), Modifier.weight(1f))
                 }
@@ -94,7 +94,7 @@ fun MissionScreen(vm: TwinViewModel, onBack: () -> Unit, onReplan: () -> Unit) {
                 val horizon = ((mission.endTs - mission.startTs) / 60_000f).coerceAtLeast(10f)
                 TimeChart(
                     series = listOf(
-                        Series(curve, Tw.green, dashed = true, width = 2.dp, xStep = 5f),
+                        Series(curve.copyOf(minOf(curve.size, (horizon / 5).toInt() + 1)), Tw.green, dashed = true, width = 2.dp, xStep = 5f),
                         Series(resample(actual), Tw.cyan, width = 3.dp),
                     ),
                     xMax = horizon,

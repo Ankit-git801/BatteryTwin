@@ -87,8 +87,9 @@ class BatteryReader(private val context: Context) {
             prefs.edit().putFloat("full_uah", full.toFloat()).apply()
             fine = (cc / full * 100.0).toFloat().coerceIn(intLevel - 1f, intLevel + 1f).coerceIn(0f, 100f)
         }
-        // Voltage reported in V on a few devices.
-        val mv = if (voltage in 1..10) voltage * 1000 else voltage
+        // Some OEMs (e.g. Realme/OPPO) report whole volts in the broadcast. Prefer the kernel's mV value then,
+        // and fall back to a typical Li-ion open-circuit curve.
+        val mv = if (voltage >= 1000) voltage else sysfsVoltageMv() ?: (3500 + 7 * intLevel).toInt()
         return Raw(fine, charging, plug, currentUa, mv, temp, cc, health)
     }
 
@@ -104,13 +105,20 @@ class BatteryReader(private val context: Context) {
         return if (maxSeen < 30_000L) mag * 1000 else mag
     }
 
+    private fun sysfsVoltageMv(): Int? = runCatching {
+        val v = java.io.File("/sys/class/power_supply/battery/voltage_now").readText().trim().toLong()
+        when { v > 1_000_000 -> (v / 1000).toInt(); v in 2500..5000 -> v.toInt(); else -> null }
+    }.getOrNull()
+
     /** Learned full-charge counter in µAh (0 if the device has no coulomb counter). */
     fun fullChargeUah(): Double = prefs.getFloat("full_uah", 0f).toDouble()
 
     fun screenBrightness(): Float = runCatching {
         val v = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
-        val max = when { v <= 255 -> 255f; v <= 1023 -> 1023f; v <= 2047 -> 2047f; else -> 4095f }
-        (v / max).coerceIn(0f, 1f)
+        // Learn the device's scale: the largest value ever seen, rounded up to a known OEM range.
+        val seen = maxOf(prefs.getInt("max_bright", 0), v).also { prefs.edit().putInt("max_bright", it).apply() }
+        val max = listOf(255, 1023, 2047, 4095, 8191, 16383, 20439, 32767).firstOrNull { it >= seen } ?: seen
+        (v / max.toFloat()).coerceIn(0f, 1f)
     }.getOrDefault(-1f)
 
     fun network(): Int {
@@ -195,6 +203,7 @@ class BatteryReader(private val context: Context) {
 
     fun classifyApp(pkg: String?): Activity {
         if (pkg == null) return Activity.BROWSING
+        if (pkg == context.packageName) return Activity.READING
         val p = pkg.lowercase()
         val byName = when {
             listOf("youtube", "netflix", "hotstar", "primevideo", "amazon.avod", "mxplayer", "jiocinema", "vlc", "zee5", "sonyliv").any { it in p } -> Activity.VIDEO_STREAMING

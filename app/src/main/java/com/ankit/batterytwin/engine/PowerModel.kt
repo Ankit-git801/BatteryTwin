@@ -95,7 +95,7 @@ enum class PolicyAction(
     val onlyFor: Set<Activity>? = null,
     val onlyNetwork: NetworkKind? = null,
 ) {
-    DIM_SCREEN("Dim screen to 30%", "Display is the largest single consumer while the screen is on.", ActionMode.AUTO, 1.0,
+    DIM_SCREEN("Dim the screen", "Display is the largest single consumer while the screen is on.", ActionMode.AUTO, 1.0,
         mapOf(Component.DISPLAY to 0.65)),
     SHORT_TIMEOUT("Screen timeout 15 s", "Cuts screen-on time between interactions.", ActionMode.AUTO, 0.5,
         mapOf(Component.DISPLAY to 0.92), onlyFor = setOf(Activity.READING, Activity.BROWSING, Activity.CAMERA)),

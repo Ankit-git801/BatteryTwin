@@ -48,6 +48,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,7 +138,7 @@ fun PlanScreen(vm: TwinViewModel, onMissionStarted: () -> Unit) {
             LabeledSlider("Screen brightness", "${(d.brightness * 100).roundToInt()}%", d.brightness, 0f..1f) { v -> vm.updateDraft { it.copy(brightness = v) } }
             LabeledSlider("Outside temperature", "${d.tempC.roundToInt()} °C", d.tempC, -5f..45f) { v -> vm.updateDraft { it.copy(tempC = v) } }
             LabeledSlider("Tasks start in", if (d.startDelayMin == 0) "now" else "${fmtDuration(d.startDelayMin)} (${clockIn(d.startDelayMin)})",
-                d.startDelayMin.toFloat(), 0f..480f, steps = 31) { v -> vm.updateDraft { it.copy(startDelayMin = ((v / 15).roundToInt() * 15)) } }
+                d.startDelayMin.toFloat(), 0f..480f) { v -> vm.updateDraft { it.copy(startDelayMin = ((v / 15).roundToInt() * 15)) } }
         }
 
         TwCard {
@@ -153,10 +156,10 @@ fun PlanScreen(vm: TwinViewModel, onMissionStarted: () -> Unit) {
             }
             if (!d.autoCharger || learned == null) {
                 LabeledSlider("Charger available in", "${fmtDuration((d.chargerHours * 60).toInt())} (${clockIn((d.chargerHours * 60).toInt())})",
-                    d.chargerHours, 0.5f..24f, steps = 46) { v -> vm.updateDraft { it.copy(chargerHours = (v * 2).roundToInt() / 2f, autoCharger = false) } }
+                    d.chargerHours, 0.5f..24f) { v -> vm.updateDraft { it.copy(chargerHours = (v * 2).roundToInt() / 2f, autoCharger = false) } }
             }
             LabeledSlider("Confidence I want", "${(d.targetProb * 100).roundToInt()}%", d.targetProb, 0.7f..0.99f) { v -> vm.updateDraft { it.copy(targetProb = v) } }
-            LabeledSlider("Never go below", "${d.reservePct}%", d.reservePct.toFloat(), 0f..20f, steps = 19) { v -> vm.updateDraft { it.copy(reservePct = v.roundToInt()) } }
+            LabeledSlider("Never go below", "${d.reservePct}%", d.reservePct.toFloat(), 0f..20f) { v -> vm.updateDraft { it.copy(reservePct = v.roundToInt()) } }
         }
 
         Button(
@@ -167,7 +170,10 @@ fun PlanScreen(vm: TwinViewModel, onMissionStarted: () -> Unit) {
             else Text("Simulate with the twin", fontWeight = FontWeight.SemiBold)
         }
 
+        var resultY by remember { mutableStateOf(0) }
+        LaunchedEffect(outcome?.plan) { if (outcome != null) scroll.animateScrollTo(resultY) }
         outcome?.let { o ->
+            Box(Modifier.onGloballyPositioned { resultY = (it.positionInParent().y - 40).toInt().coerceAtLeast(0) })
             ResultSection(vm, o, missionActive = mission != null, onStart = { vm.startMission(onMissionStarted) })
         }
         Spacer(Modifier.height(12.dp))
@@ -290,8 +296,8 @@ private fun ResultSection(vm: TwinViewModel, o: PlanOutcome, missionActive: Bool
 private fun CompareTable(conv: SimResult, base: SimResult, twin: SimResult, taskMin: Int) {
     val rows = listOf(
         Triple("Success chance", { r: SimResult -> pct(r.successProb) }, true),
-        Triple("Level when tasks end", { r: SimResult -> "${r.medianLevelAtTaskEnd.roundToInt()}%" }, false),
-        Triple("Task time covered", { r: SimResult -> "${fmtDuration(r.medianTaskMinutesDone)} / ${fmtDuration(taskMin)}" }, false),
+        Triple("Level at the end", { r: SimResult -> "${r.medianLevelAtTaskEnd.roundToInt()}%" }, false),
+        Triple("Tasks completed", { r: SimResult -> "${(100.0 * r.medianTaskMinutesDone / taskMin.coerceAtLeast(1)).roundToInt()}%" }, false),
     )
     Column(Modifier.clip(RoundedCornerShape(12.dp)).background(Tw.surface2).padding(12.dp)) {
         Row {
