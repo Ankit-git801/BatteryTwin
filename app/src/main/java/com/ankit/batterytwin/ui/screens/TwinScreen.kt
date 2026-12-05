@@ -73,7 +73,7 @@ fun TwinScreen(vm: TwinViewModel, onPlan: () -> Unit, onMission: () -> Unit, onP
                 Text("Digital twin of your battery", style = MaterialTheme.typography.bodySmall, color = Tw.muted)
             }
             val learned = model?.calibration?.observedActivities ?: 0
-            Pill(if (count < 30) "Learning · $count samples" else "In sync · $learned activities learned", if (count < 30) Tw.amber else Tw.green, icon = Icons.Rounded.Sync)
+            Pill(if (count < 30) "Learning · $count samples" else (if (learned > 0) "In sync · $learned activities learned" else "In sync · $count samples"), if (count < 30) Tw.amber else Tw.green, icon = Icons.Rounded.Sync)
         }
 
         if (needsPermissions) {
